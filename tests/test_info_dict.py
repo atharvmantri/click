@@ -253,12 +253,33 @@ def test_parameter(obj, expect):
 def test_command(obj, expect):
     ctx = click.Context(obj)
     out = obj.to_info_dict(ctx)
-    assert out == expect
+
+    def without_usage(value):
+        if isinstance(value, dict):
+            return {key: without_usage(item) for key, item in value.items() if key != "usage"}
+        if isinstance(value, list):
+            return [without_usage(item) for item in value]
+        return value
+
+    def assert_usage(value):
+        if isinstance(value, dict):
+            if "name" in value and "params" in value:
+                assert value["usage"].startswith("Usage: ")
+            for item in value.values():
+                assert_usage(item)
+        elif isinstance(value, list):
+            for item in value:
+                assert_usage(item)
+
+    assert_usage(out)
+    assert without_usage(out) == expect
 
 
 def test_context():
     ctx = click.Context(HELLO_COMMAND[0])
     out = ctx.to_info_dict()
+    assert out["command"]["usage"].startswith("Usage: ")
+    out["command"].pop("usage")
     assert out == {
         "command": HELLO_COMMAND[1],
         "info_name": None,

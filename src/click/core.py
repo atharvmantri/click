@@ -1116,6 +1116,7 @@ class Command:
         return {
             "name": self.name,
             "params": [param.to_info_dict() for param in self.get_params(ctx)],
+            "usage": self.get_usage(ctx),
             "help": self.help,
             "epilog": self.epilog,
             "short_help": self.short_help,
