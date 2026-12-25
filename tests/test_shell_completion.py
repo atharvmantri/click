@@ -13,7 +13,7 @@ from click.core import Option
 from click.shell_completion import add_completion_class
 from click.shell_completion import CompletionItem
 from click.shell_completion import FishComplete
-from click.shell_completion import PowerShellComplete
+from click.shell_completion import PowerShellComplete, split_arg_string_powershell
 from click.shell_completion import shell_complete
 from click.shell_completion import ShellComplete
 from click.types import Choice
@@ -28,6 +28,11 @@ def _get_completions(cli, args, incomplete):
 
 def _get_words(cli, args, incomplete):
     return [c.value for c in _get_completions(cli, args, incomplete)]
+
+
+def test_split_arg_string_powershell_preserves_backslashes():
+    assert split_arg_string_powershell(r"mycli sub C:\\Users\\ann\\doc") == ["mycli", "sub", r"C:\\Users\\ann\\doc"]
+    assert split_arg_string_powershell(r"mycli sub C:\\Temp\\\\") == ["mycli", "sub", r"C:\\Temp\\\\"]
 
 
 def test_command():

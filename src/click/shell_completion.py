@@ -522,8 +522,13 @@ class PowerShellComplete(ShellComplete):
     name: t.ClassVar[str] = "powershell"
     source_template: t.ClassVar[str] = _SOURCE_POWERSHELL
 
+    def source_vars(self) -> _SourceVarsDict:
+        rv = super().source_vars()
+        rv["prog_name"] = self.prog_name.replace("'", "''")
+        return rv
+
     def get_completion_args(self) -> tuple[list[str], str]:
-        cwords = split_arg_string(os.environ["COMP_WORDS"])
+        cwords = split_arg_string_powershell(os.environ["COMP_WORDS"])
         cword = int(os.environ["COMP_CWORD"])
         args = cwords[1:cword]
 
@@ -631,6 +636,35 @@ def split_arg_string(string: str) -> list[str]:
         # lex.state, not lex.token.
         out.append(lex.token)
 
+    return out
+
+
+def split_arg_string_powershell(string: str) -> list[str]:
+    """Split PowerShell command text while preserving Windows backslashes."""
+    out: list[str] = []
+    token: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(string):
+        char = string[i]
+        if quote == "'":
+            if char == "'" and i + 1 < len(string) and string[i + 1] == "'":
+                token.append("'"); i += 2; continue
+            if char == "'": quote = ""
+            else: token.append(char)
+        elif quote == '"':
+            if char == "`" and i + 1 < len(string):
+                token.append(string[i + 1]); i += 2; continue
+            if char == '"': quote = ""
+            else: token.append(char)
+        elif char in " \t\r\n":
+            if token: out.append("".join(token)); token = []
+        elif char in "'\"": quote = char
+        elif char == "`" and i + 1 < len(string):
+            token.append(string[i + 1]); i += 2; continue
+        else: token.append(char)
+        i += 1
+    if token: out.append("".join(token))
     return out
 
 
