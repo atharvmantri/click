@@ -1078,6 +1078,16 @@ def test_show_envvar_auto_prefix(runner):
     assert "TEST_ARG1" in result.output
 
 
+def test_show_envvar_auto_prefix_in_error(runner):
+    @click.command(context_settings={"auto_envvar_prefix": "TEST"})
+    @click.option("--arg1", required=True, show_envvar=True)
+    def cli(arg1):
+        click.echo(arg1)
+
+    result = runner.invoke(cli, [])
+    assert "Missing option '--arg1' (env var: 'TEST_ARG1')." in result.output
+
+
 def test_show_envvar_auto_prefix_dash_in_command(runner):
     @click.group()
     def cli():
